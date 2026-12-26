@@ -436,6 +436,16 @@ spec:
           status:
             phase: Running
             (conditions[?type == 'Ready'] | [0].status): "True"
+    - command:
+        clusters: *e2e-clusters
+        cluster: e2e
+        entrypoint: kubectl
+        args:
+          - get
+          - --raw
+          - /api/v1/namespaces/observability/services/http:prometheus-api-bridge:9090/proxy/api/v1/query?query=up
+        check:
+          (json_parse($stdout).status): success
   catch:
     - events:
         clusters: *e2e-clusters
