@@ -15,11 +15,16 @@ import (
 	"github.com/simonepri/prometheus-api-bridge/bridge/backend"
 )
 
+const (
+	wantQueryPath      = "/prometheus/api/v1/query"
+	wantQueryRangePath = "/prometheus/api/v1/query_range"
+)
+
 func TestQueryRangeUsesNativePrometheusAPI(t *testing.T) {
 	t.Parallel()
 	server := prometheusServer(t, func(request *http.Request) string {
-		if request.URL.Path != queryRangePath {
-			t.Errorf("path = %q, want %q", request.URL.Path, queryRangePath)
+		if request.URL.Path != wantQueryRangePath {
+			t.Errorf("path = %q, want %q", request.URL.Path, wantQueryRangePath)
 		}
 		assertAPIKey(t, request)
 		assertQuery(t, request.URL.Query(), map[string]string{
@@ -102,8 +107,8 @@ func TestPrometheusResultFieldOrderIsIgnored(t *testing.T) {
 func TestScalarResultTypeAndValueArePreserved(t *testing.T) {
 	t.Parallel()
 	server := prometheusServer(t, func(request *http.Request) string {
-		if request.URL.Path != queryRangePath {
-			t.Errorf("path = %q, want %q", request.URL.Path, queryRangePath)
+		if request.URL.Path != wantQueryRangePath {
+			t.Errorf("path = %q, want %q", request.URL.Path, wantQueryRangePath)
 		}
 		return `{"status":"success","data":{"resultType":"matrix","result":[{"metric":{},"values":[[1700000060,"42"]]}]}}`
 	})
@@ -126,8 +131,8 @@ func TestInstantVectorQueryRunsAsSinglePointRange(t *testing.T) {
 	t.Parallel()
 	expression := `avg(avg_over_time(cpu[1d])) by (pod) / sum(rate(cpu_total[5m])) by (pod)`
 	server := prometheusServer(t, func(request *http.Request) string {
-		if request.URL.Path != queryRangePath {
-			t.Errorf("path = %q, want %q", request.URL.Path, queryRangePath)
+		if request.URL.Path != wantQueryRangePath {
+			t.Errorf("path = %q, want %q", request.URL.Path, wantQueryRangePath)
 		}
 		assertQuery(t, request.URL.Query(), map[string]string{
 			"query": expression,
@@ -188,8 +193,8 @@ func TestInstantQueryWithoutRangeFormUsesInstantEndpoint(t *testing.T) {
 	t.Parallel()
 	for _, expression := range []string{`"label"`, `up{`} {
 		server := prometheusServer(t, func(request *http.Request) string {
-			if request.URL.Path != queryPath {
-				t.Errorf("%s: path = %q, want %q", expression, request.URL.Path, queryPath)
+			if request.URL.Path != wantQueryPath {
+				t.Errorf("%s: path = %q, want %q", expression, request.URL.Path, wantQueryPath)
 			}
 			return `{"status":"success","data":{"resultType":"vector","result":[]}}`
 		})
@@ -224,8 +229,8 @@ func TestSinglePointRangeRejectsExtraPoints(t *testing.T) {
 func TestInstantRangeSelectorIsPassedThrough(t *testing.T) {
 	t.Parallel()
 	server := prometheusServer(t, func(request *http.Request) string {
-		if request.URL.Path != queryPath {
-			t.Errorf("path = %q, want %q", request.URL.Path, queryPath)
+		if request.URL.Path != wantQueryPath {
+			t.Errorf("path = %q, want %q", request.URL.Path, wantQueryPath)
 		}
 		assertQuery(t, request.URL.Query(), map[string]string{
 			"query": `kube_pod_labels{namespace="bridge-test"}[30m]`,
@@ -275,8 +280,8 @@ func TestQuerySeriesUsesPromQLSelectors(t *testing.T) {
 	t.Parallel()
 	queries := make(chan string, 2)
 	server := prometheusServer(t, func(request *http.Request) string {
-		if request.URL.Path != queryRangePath {
-			t.Errorf("path = %q, want %q", request.URL.Path, queryRangePath)
+		if request.URL.Path != wantQueryRangePath {
+			t.Errorf("path = %q, want %q", request.URL.Path, wantQueryRangePath)
 		}
 		queries <- request.URL.Query().Get("query")
 		return `{"status":"success","data":{"resultType":"matrix","result":[{"metric":{"__name__":"http_requests_total","namespace":"api"},"values":[[1700000000,"1"]]}]}}`
@@ -422,6 +427,42 @@ func TestNewRejectsRedirectsForSuppliedHTTPClient(t *testing.T) {
 	}
 	if suppliedClient.CheckRedirect != nil {
 		t.Fatal("New mutated the supplied HTTP client")
+	}
+}
+
+func TestBaseURLPathPrefixIsPreserved(t *testing.T) {
+	t.Parallel()
+	var paths []string
+	server := prometheusServer(t, func(request *http.Request) string {
+		paths = append(paths, request.URL.Path)
+		return `{"status":"success","data":{"resultType":"matrix","result":[]}}`
+	})
+	client, err := New(Config{
+		URL:    server.URL + "/signoz/",
+		APIKey: "test-key",
+	}, server.Client())
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	if _, err := client.QueryRange(context.Background(), backend.Query{
+		Expression: `"label"`,
+		End:        time.Unix(1_700_000_060, 0),
+		Step:       time.Minute,
+	}); err != nil {
+		t.Fatalf("instant QueryRange: %v", err)
+	}
+	if _, err := client.QueryRange(context.Background(), backend.Query{
+		Expression: "up",
+		Start:      time.Unix(1_700_000_000, 0),
+		End:        time.Unix(1_700_000_060, 0),
+		Step:       time.Minute,
+		RangeQuery: true,
+	}); err != nil {
+		t.Fatalf("range QueryRange: %v", err)
+	}
+	want := []string{"/signoz" + wantQueryPath, "/signoz" + wantQueryRangePath}
+	if len(paths) != len(want) || paths[0] != want[0] || paths[1] != want[1] {
+		t.Fatalf("paths = %v, want %v", paths, want)
 	}
 }
 

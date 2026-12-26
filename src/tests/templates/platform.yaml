@@ -42,7 +42,7 @@ spec:
           - --namespace
           - observability
           - --version
-          - 0.137.0
+          - 1.1.3
           - --values
           - $BRIDGE_E2E_REPO_DIR/src/tests/common/signoz-values.yaml
           - --set-string

@@ -116,24 +116,26 @@ for Kubernetes metrics missing from the normal pipeline.
 
 | Backend | Status | Query path |
 | --- | --- | --- |
-| SigNoz | Supported and tested live | Original PromQL through SigNoz's Prometheus-compatible `/api/v1/query*` endpoints |
+| SigNoz | Supported and tested live | Original PromQL through SigNoz's Prometheus-compatible `/prometheus/api/v1/query*` endpoints |
 
 The backend interface is extensible, but new adapters must preserve the
 Prometheus semantics they claim. Contributions adding new backends are
 welcome.
 
 The SigNoz adapter currently requires
-[`/api/v1/query`](https://github.com/SigNoz/signoz/blob/v0.137.0/pkg/query-service/app/http_handler.go#L486)
+[`/prometheus/api/v1/query`](https://github.com/SigNoz/signoz/blob/v0.157.2/pkg/apiserver/signozapiserver/prometheus.go#L83)
 and
-[`/api/v1/query_range`](https://github.com/SigNoz/signoz/blob/v0.137.0/pkg/query-service/app/http_handler.go#L485).
-Both routes are present and tested in SigNoz 0.137.0.
+[`/prometheus/api/v1/query_range`](https://github.com/SigNoz/signoz/blob/v0.157.2/pkg/apiserver/signozapiserver/prometheus.go#L92).
+Both routes require SigNoz 0.140.0 or later and remain enabled by default in
+SigNoz 0.156.0 and later, where the legacy `/api/v1/query*` endpoints are
+disabled by default.
 
 The adapter sends instant queries that return a vector or a scalar to
-`/api/v1/query_range` with the start equal to the end. Prometheus evaluates
-such a query once, at that instant, so the result is identical, and SigNoz
-0.143.0 and later run supported expressions on that route as single
+`/prometheus/api/v1/query_range` with the start equal to the end. Prometheus
+evaluates such a query once, at that instant, so the result is identical, and
+SigNoz 0.143.0 and later run supported expressions on that route as single
 ClickHouse statements instead of evaluating raw samples in the Go engine.
-Range-selector and string queries keep using `/api/v1/query`.
+Range-selector and string queries keep using `/prometheus/api/v1/query`.
 
 ### Prometheus API
 
@@ -186,7 +188,7 @@ Requirements:
 | --- | --- | --- |
 | Kubernetes | No minimum version claimed yet | 1.36.1 |
 | Helm | 3.8 or newer for OCI chart support | 4.2.4 |
-| SigNoz | Prometheus-compatible query endpoints and service-account API keys | 0.137.0 |
+| SigNoz | Prometheus-compatible `/prometheus/api/v1/query*` endpoints (0.140.0 or newer) and service-account API keys | 0.157.2 |
 
 The Kubernetes and SigNoz entries state the versions exercised by the live
 suite. Broader version ranges have not yet been verified.
