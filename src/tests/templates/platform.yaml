@@ -229,8 +229,8 @@ spec:
           - --header
           - 'Authorization: Bearer $ACCESS_TOKEN'
           - --data
-          - '{"id":"$VIEWER_ROLE_ID"}'
-          - http://signoz.observability.svc:8080/api/v1/service_accounts/$SERVICE_ACCOUNT_ID/roles
+          - '{"serviceAccountId":"$SERVICE_ACCOUNT_ID","roleId":"$VIEWER_ROLE_ID"}'
+          - http://signoz.observability.svc:8080/api/v1/service_account_roles
     - command:
         clusters: *e2e-clusters
         cluster: e2e
