@@ -41,3 +41,9 @@ spec:
     - podLogs:
         namespace: opencost
         selector: app.kubernetes.io/name=opencost
+    - podLogs:
+        namespace: observability
+        selector: app.kubernetes.io/instance=prometheus-api-bridge
+    - podLogs:
+        namespace: observability
+        selector: app.kubernetes.io/instance=signoz

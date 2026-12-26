@@ -12,15 +12,6 @@ clickhouse:
     requests:
       cpu: 100m
       memory: 256Mi
-  zookeeper:
-    persistence:
-      enabled: true
-      size: 1Gi
-      storageClass: standard
-    resources:
-      requests:
-        cpu: 50m
-        memory: 128Mi
 
 signoz:
   fullnameOverride: signoz
@@ -46,4 +37,13 @@ otelCollector:
   resources:
     requests:
       cpu: 100m
+      memory: 128Mi
+
+keeper:
+  persistence:
+    size: 1Gi
+    storageClass: standard
+  resources:
+    requests:
+      cpu: 50m
       memory: 128Mi

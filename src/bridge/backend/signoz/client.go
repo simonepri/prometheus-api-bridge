@@ -19,8 +19,8 @@ import (
 )
 
 const (
-	queryPath        = "/api/v1/query"
-	queryRangePath   = "/api/v1/query_range"
+	queryPath        = "/prometheus/api/v1/query"
+	queryRangePath   = "/prometheus/api/v1/query_range"
 	discoverySamples = 240
 	responseStatusOK = "success"
 )

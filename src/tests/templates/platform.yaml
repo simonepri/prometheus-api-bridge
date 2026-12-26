@@ -42,7 +42,7 @@ spec:
           - --namespace
           - observability
           - --version
-          - 0.137.0
+          - 1.1.3
           - --values
           - $BRIDGE_E2E_REPO_DIR/src/tests/common/signoz-values.yaml
           - --set-string
@@ -229,8 +229,8 @@ spec:
           - --header
           - 'Authorization: Bearer $ACCESS_TOKEN'
           - --data
-          - '{"id":"$VIEWER_ROLE_ID"}'
-          - http://signoz.observability.svc:8080/api/v1/service_accounts/$SERVICE_ACCOUNT_ID/roles
+          - '{"serviceAccountId":"$SERVICE_ACCOUNT_ID","roleId":"$VIEWER_ROLE_ID"}'
+          - http://signoz.observability.svc:8080/api/v1/service_account_roles
     - command:
         clusters: *e2e-clusters
         cluster: e2e
@@ -436,6 +436,16 @@ spec:
           status:
             phase: Running
             (conditions[?type == 'Ready'] | [0].status): "True"
+    - command:
+        clusters: *e2e-clusters
+        cluster: e2e
+        entrypoint: kubectl
+        args:
+          - get
+          - --raw
+          - /api/v1/namespaces/observability/services/http:prometheus-api-bridge:9090/proxy/api/v1/query?query=up
+        check:
+          (json_parse($stdout).status): success
   catch:
     - events:
         clusters: *e2e-clusters
